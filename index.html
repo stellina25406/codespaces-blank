@@ -1,0 +1,1745 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101329" />
+    <title>Nexus: Απόδραση</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #101329;
+        color: #f5f5ff;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --muted: #a0a5c5;
+        --panel: #1a1e3b;
+        --line: #34395f;
+        --violet: #9c7bff;
+        --cyan: #66e4ed;
+        --pink: #ff729d;
+        --green: #81edbb;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 26px 15px 44px;
+        background:
+          radial-gradient(ellipse at 50% -10%, #33255f 0, transparent 48%),
+          radial-gradient(ellipse at 100% 80%, #142e52 0, transparent 38%),
+          #101329;
+      }
+
+      body::before {
+        position: fixed;
+        z-index: 0;
+        inset: 0;
+        background-image:
+          radial-gradient(1.6px 1.6px at 24px 31px, rgb(220 232 255 / 85%) 99%, transparent),
+          radial-gradient(1.5px 1.5px at 87px 142px, rgb(142 234 255 / 78%) 99%, transparent),
+          radial-gradient(2px 2px at 152px 74px, rgb(225 220 255 / 82%) 99%, transparent);
+        background-size: 190px 180px;
+        content: "";
+        opacity: 0.48;
+        pointer-events: none;
+      }
+
+      button, input { font: inherit; }
+      button { -webkit-tap-highlight-color: transparent; }
+      main { position: relative; z-index: 1; width: min(100%, 760px); margin: 0 auto; }
+      [hidden] { display: none !important; }
+
+      .hero { text-align: center; }
+      .eyebrow {
+        margin: 0 0 8px;
+        color: var(--cyan);
+        font-size: 0.7rem;
+        font-weight: 850;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(2.2rem, 9vw, 3.8rem);
+        letter-spacing: -0.07em;
+        line-height: 1;
+      }
+      .subtitle { margin: 10px 0 20px; color: var(--muted); font-size: 0.95rem; }
+
+      .panel {
+        padding: clamp(16px, 4vw, 25px);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: rgb(26 30 59 / 92%);
+        box-shadow: 0 22px 65px rgb(0 0 0 / 23%);
+      }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 14px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 34px;
+        padding: 6px 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #202545;
+        color: #e8e8ff;
+        font-size: 0.78rem;
+        font-weight: 750;
+      }
+      .pill strong { color: var(--cyan); font-variant-numeric: tabular-nums; }
+      .pill.timer.urgent { border-color: #9b425f; color: #ffb3c5; animation: pulse 650ms infinite alternate; }
+      .audio-toggle { cursor: pointer; }
+      .audio-toggle:hover { border-color: var(--cyan); color: #fff; }
+      .audio-toggle:disabled { opacity: 0.5; cursor: not-allowed; }
+      @keyframes pulse { to { box-shadow: 0 0 18px rgb(255 87 132 / 32%); } }
+      .progress-track { height: 7px; overflow: hidden; margin: 0 0 16px; border-radius: 20px; background: #282d4d; }
+      .progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--violet), var(--cyan)); transition: width 250ms ease; }
+
+      .world-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(190px, 1fr);
+        align-items: center;
+        gap: clamp(12px, 2.5vw, 22px);
+      }
+      .first-person-view {
+        position: relative;
+        min-width: 0;
+        height: clamp(230px, 36vw, 330px);
+        overflow: hidden;
+        border: 1px solid #53618d;
+        border-radius: 17px;
+        background: #10172e;
+        box-shadow: inset 0 0 45px rgb(3 5 20 / 55%), 0 12px 25px rgb(0 0 0 / 28%);
+      }
+      .first-person-view canvas { display: block; width: 100%; height: 100%; }
+      .fps-label {
+        position: absolute;
+        z-index: 4;
+        right: 10px;
+        bottom: 9px;
+        padding: 5px 8px;
+        border: 1px solid rgb(166 211 231 / 28%);
+        border-radius: 7px;
+        background: rgb(9 15 34 / 72%);
+        color: #d7faff;
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .first-person-view.moving canvas { animation: camera-step 240ms ease-out; }
+      @keyframes camera-step { 50% { filter: brightness(1.3); } }
+      .map-card { min-width: 0; }
+      .map-title { margin: 0 0 10px; color: var(--muted); font-size: 0.7rem; font-weight: 850; letter-spacing: 0.14em; text-align: center; text-transform: uppercase; }
+
+      .world {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(9, minmax(0, 1fr));
+        grid-template-rows: repeat(7, minmax(0, 1fr));
+        gap: clamp(3px, 0.9vw, 7px);
+        width: min(100%, 290px);
+        aspect-ratio: 9 / 7;
+        margin: 0 auto;
+        padding: 8px;
+        border: 1px solid #3c4168;
+        border-radius: 16px;
+        background: #141832;
+        transform: perspective(900px) rotateX(15deg) rotateY(-4deg);
+        transform-style: preserve-3d;
+        box-shadow: 0 22px 35px rgb(3 5 20 / 58%), 0 0 30px rgb(102 228 237 / 7%);
+      }
+      .world-tile {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-width: 0;
+        min-height: 0;
+        transform: translateZ(0);
+        transform-style: preserve-3d;
+        padding: 0;
+        border: 1px solid #30375e;
+        border-radius: clamp(4px, 1.1vw, 9px);
+        background: linear-gradient(145deg, #252b50, #191e3d);
+        color: #7f87ac;
+        font-size: clamp(0.65rem, 3.6vw, 1.4rem);
+        box-shadow: 0 4px 0 #10142d, 0 7px 8px rgb(4 6 22 / 35%);
+        cursor: default;
+        transition: border-color 120ms ease, background 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+      }
+      .world-tile.path { background: #202747; }
+      .world-tile.portal { transform: translateZ(5px); border-color: #765dcc; background: linear-gradient(145deg, #493780, #302255); color: #e0d5ff; cursor: pointer; }
+      .world-tile.portal.current { transform: translateZ(13px); border-color: var(--cyan); background: linear-gradient(145deg, #337a88, #205364); box-shadow: 0 5px 0 #123947, 0 0 20px rgb(102 228 237 / 28%); }
+      .world-tile.portal.complete { border-color: #36795f; background: #1d473f; color: var(--green); }
+      .world-tile.portal.locked { opacity: 0.42; cursor: not-allowed; }
+      .world-tile:not(:disabled):hover { transform: translateZ(9px); border-color: #8d78e4; }
+      .player-token {
+        position: absolute;
+        z-index: 4;
+        top: 0;
+        left: 0;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        transform: translateZ(20px);
+        transition: left 220ms cubic-bezier(.2,.8,.2,1), top 220ms cubic-bezier(.2,.8,.2,1);
+      }
+      .player-token::before {
+        position: absolute;
+        bottom: 3%;
+        left: 16%;
+        width: 68%;
+        height: 17%;
+        border-radius: 50%;
+        background: rgb(70 230 240 / 52%);
+        content: "";
+        filter: blur(4px);
+        transform: translateZ(-5px);
+      }
+      .avatar {
+        position: relative;
+        display: block;
+        width: 75%;
+        height: 92%;
+        transform-style: preserve-3d;
+        filter: drop-shadow(0 2px 3px rgb(5 12 28 / 48%));
+      }
+      .avatar-head, .avatar-body, .avatar-arm, .avatar-leg {
+        position: absolute;
+        display: block;
+        border: 1px solid #b5d8ed;
+        background: linear-gradient(110deg, #f8ffff, #a9d8ed 80%);
+        box-shadow: inset -2px -2px 0 rgb(48 88 125 / 25%);
+      }
+      .avatar-head {
+        top: 3%;
+        left: 29%;
+        width: 42%;
+        height: 27%;
+        border-radius: 40% 40% 32% 32%;
+        background: linear-gradient(145deg, #ffffff, #b9e8f8);
+      }
+      .avatar-head::after {
+        position: absolute;
+        top: 29%;
+        left: 15%;
+        width: 70%;
+        height: 45%;
+        border: 1px solid #64e8f3;
+        border-radius: 40%;
+        background: linear-gradient(145deg, #286786, #15294b);
+        box-shadow: 0 0 5px rgb(102 228 237 / 60%);
+        content: "";
+      }
+      .avatar-body {
+        top: 31%;
+        left: 30%;
+        width: 40%;
+        height: 35%;
+        border-radius: 5px 5px 4px 4px;
+        background: linear-gradient(110deg, #f3fbff, #91c9e1);
+      }
+      .avatar-body::after {
+        position: absolute;
+        top: 23%;
+        left: 31%;
+        width: 38%;
+        height: 33%;
+        border: 1px solid #39bacc;
+        border-radius: 2px;
+        background: linear-gradient(145deg, #7df2ed, #3586a7);
+        content: "";
+      }
+      .avatar-arm {
+        top: 34%;
+        width: 17%;
+        height: 31%;
+        border-radius: 5px;
+        transform-origin: 50% 12%;
+      }
+      .avatar-arm.left { left: 14%; transform: rotate(9deg); }
+      .avatar-arm.right { right: 14%; transform: rotate(-9deg); }
+      .avatar-leg {
+        bottom: 2%;
+        width: 22%;
+        height: 32%;
+        border-radius: 3px 3px 2px 2px;
+        transform-origin: 50% 5%;
+      }
+      .avatar-leg.left { left: 28%; }
+      .avatar-leg.right { right: 28%; }
+      .avatar-leg::after {
+        position: absolute;
+        right: -9%;
+        bottom: -3%;
+        left: -9%;
+        height: 24%;
+        border: 1px solid #65d9e7;
+        border-radius: 2px 3px 3px 2px;
+        background: #347e9a;
+        content: "";
+      }
+      .player-token.walking .avatar { animation: character-bob 260ms ease-in-out; }
+      .player-token.walking .avatar-leg.left { animation: left-step 260ms ease-in-out; }
+      .player-token.walking .avatar-leg.right { animation: right-step 260ms ease-in-out; }
+      .player-token.walking .avatar-arm.left { animation: right-step 260ms ease-in-out; }
+      .player-token.walking .avatar-arm.right { animation: left-step 260ms ease-in-out; }
+      @keyframes character-bob { 50% { transform: translateY(-3px) translateZ(3px); } }
+      @keyframes left-step { 50% { transform: rotate(22deg) translateY(-2px); } }
+      @keyframes right-step { 50% { transform: rotate(-22deg) translateY(-2px); } }
+      }
+      .world-tile:not(:disabled):focus-visible, .control:focus-visible, .choice:focus-visible, .symbol-button:focus-visible, .dpad button:focus-visible, input:focus-visible {
+        outline: 3px solid var(--cyan);
+        outline-offset: 2px;
+      }
+
+      .world-caption { margin: 12px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.55; text-align: center; }
+      .dpad { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 42px); justify-content: center; gap: 5px; margin: 14px auto 0; }
+      .dpad button {
+        border: 1px solid #454c77;
+        border-radius: 10px;
+        background: #252b4c;
+        color: #f5f5ff;
+        font-size: 1.1rem;
+        cursor: pointer;
+      }
+      .dpad button:hover { border-color: var(--cyan); background: #2e385c; }
+      .dpad .up { grid-column: 2; }
+      .dpad .left { grid-column: 1; grid-row: 2; }
+      .dpad .down { grid-column: 2; grid-row: 2; }
+      .dpad .right { grid-column: 3; grid-row: 2; }
+
+      .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; margin-top: 15px; color: var(--muted); font-size: 0.73rem; }
+      .legend span { display: inline-flex; align-items: center; gap: 5px; }
+      .challenge-head { text-align: center; }
+      .challenge-type { margin: 1px 0 7px; color: var(--cyan); font-size: 0.7rem; font-weight: 850; letter-spacing: 0.16em; text-transform: uppercase; }
+      h2 { margin: 0; font-size: clamp(1.4rem, 6vw, 2rem); letter-spacing: -0.04em; }
+      .challenge-prompt { min-height: 48px; margin: 12px auto 17px; color: #d7d9f0; line-height: 1.6; text-align: center; }
+      .challenge-content { width: min(100%, 520px); margin: 0 auto; }
+      .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .choice, .control {
+        min-height: 46px;
+        padding: 9px 13px;
+        border: 1px solid #494f7a;
+        border-radius: 12px;
+        background: #252b4c;
+        color: #f5f5ff;
+        font-weight: 750;
+        cursor: pointer;
+        transition: background 130ms ease, border-color 130ms ease, transform 130ms ease;
+      }
+      .choice:hover, .control:hover { transform: translateY(-1px); border-color: var(--violet); background: #302956; }
+      .control.primary { border-color: var(--violet); background: #714fe0; }
+      .control.primary:hover { background: #805ff0; }
+      .control:disabled { opacity: 0.48; cursor: not-allowed; transform: none; }
+      .sequence {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        min-height: 64px;
+        margin: 14px 0;
+      }
+      .sequence span { display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid #515788; border-radius: 13px; background: #242a4a; font-size: 1.65rem; }
+      .sequence .faded { color: #6f769a; background: #1a1f3b; }
+      .symbol-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      .symbol-button { min-height: 53px; border: 1px solid #484f7a; border-radius: 12px; background: #262c4d; color: #fff; font-size: 1.5rem; cursor: pointer; }
+      .symbol-button:hover { border-color: var(--cyan); background: #2c405b; }
+      .entry { display: flex; justify-content: center; gap: 8px; margin: 13px 0; }
+      .entry input {
+        width: 52px;
+        height: 55px;
+        border: 1px solid #535a87;
+        border-radius: 12px;
+        outline: none;
+        background: #111631;
+        color: var(--cyan);
+        font-size: 1.65rem;
+        font-weight: 850;
+        text-align: center;
+      }
+      .entry input:focus { border-color: var(--cyan); }
+      .guess-row { display: flex; justify-content: center; gap: 9px; }
+      .feedback { min-height: 24px; margin: 12px 0 0; color: var(--muted); font-size: 0.84rem; text-align: center; }
+      .challenge-actions { display: flex; justify-content: center; margin-top: 13px; }
+      .hint-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 auto 13px; }
+      .hint-message { flex: 1; min-height: 22px; color: #ffe6a3; font-size: 0.8rem; line-height: 1.45; }
+      .hint-button { flex: 0 0 auto; min-height: 38px; padding: 6px 11px; }
+      .hint-button strong { color: #ffe08a; }
+
+      .leaderboard { margin-top: 18px; }
+      .leaderboard h2 { margin: 0 0 10px; font-size: 1rem; text-align: center; }
+      .leaderboard ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+      .leaderboard li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid #303656; border-radius: 9px; background: #171c37; color: #d7d9f0; font-size: 0.78rem; }
+      .leaderboard li.empty { justify-content: center; color: var(--muted); }
+      .record-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .record-score { color: var(--cyan); font-weight: 800; white-space: nowrap; }
+
+      .overlay { position: fixed; z-index: 5; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 18px; background: rgb(7 9 23 / 76%); backdrop-filter: blur(7px); }
+      .modal { width: min(100%, 470px); padding: clamp(23px, 6vw, 36px); border: 1px solid #48466f; border-radius: 24px; background: #1b1e3b; box-shadow: 0 24px 80px rgb(0 0 0 / 45%); text-align: center; }
+      .modal-kicker { margin: 0 0 8px; color: var(--cyan); font-size: 0.68rem; font-weight: 850; letter-spacing: 0.17em; text-transform: uppercase; }
+      .modal-copy { margin: 14px 0 18px; color: #b6bad5; font-size: 0.94rem; line-height: 1.7; }
+      .modal-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; }
+      .name-input { width: min(100%, 270px); height: 45px; margin: 4px 0 13px; padding: 0 13px; border: 1px solid #555b88; border-radius: 11px; outline: none; background: #111631; color: #fff; }
+      .name-input:focus { border-color: var(--cyan); }
+
+      .cinematic-card { width: min(100%, 680px); padding: clamp(16px, 4vw, 26px); border: 1px solid #45466f; border-radius: 23px; background: #171a35; box-shadow: 0 25px 100px rgb(0 0 0 / 55%); text-align: center; }
+      .cinematic-scene {
+        position: relative;
+        height: clamp(230px, 48vh, 360px);
+        overflow: hidden;
+        border: 1px solid #373d66;
+        border-radius: 17px;
+        background: radial-gradient(ellipse at 50% 40%, #282858, #10142d 70%);
+        perspective: 800px;
+        isolation: isolate;
+      }
+      .scene-stars {
+        position: absolute;
+        inset: 0;
+        opacity: 0.55;
+        background-image: radial-gradient(#d5d9ff 1px, transparent 1px), radial-gradient(#7de9ff 1px, transparent 1px);
+        background-position: 0 0, 24px 35px;
+        background-size: 55px 55px, 83px 83px;
+        animation: star-drift 12s linear infinite;
+      }
+      .scene-grid {
+        position: absolute;
+        right: -25%;
+        bottom: -36%;
+        left: -25%;
+        height: 72%;
+        transform: rotateX(63deg);
+        background-image: linear-gradient(rgb(102 228 237 / 28%) 1px, transparent 1px), linear-gradient(90deg, rgb(102 228 237 / 28%) 1px, transparent 1px);
+        background-size: 34px 34px;
+        mask-image: linear-gradient(transparent, #000 26%);
+        animation: grid-rise 4s ease-in-out infinite alternate;
+      }
+      .scene-orb {
+        position: absolute;
+        top: 16%;
+        left: 50%;
+        display: grid;
+        place-items: center;
+        width: clamp(68px, 16vw, 112px);
+        aspect-ratio: 1;
+        border: 2px solid rgb(255 114 157 / 78%);
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #ffb1d0, #9e3b99 43%, #361e73 72%);
+        box-shadow: 0 0 24px #e855cf, 0 0 75px rgb(229 66 206 / 48%);
+        color: #fff;
+        font-size: clamp(1.5rem, 5vw, 2.4rem);
+        transform: translateX(-50%) translateZ(20px);
+        animation: orb-pulse 2.2s ease-in-out infinite alternate;
+      }
+      .scene-orb::before, .scene-orb::after {
+        position: absolute;
+        inset: -14%;
+        border: 1px solid rgb(255 149 224 / 72%);
+        border-radius: 50%;
+        content: "";
+        transform: rotateX(68deg) rotateZ(-15deg);
+      }
+      .scene-orb::after { inset: -25%; border-color: rgb(107 225 255 / 54%); transform: rotateX(68deg) rotateZ(50deg); }
+      .scene-player {
+        position: absolute;
+        z-index: 1;
+        bottom: 17%;
+        left: 50%;
+        font-size: clamp(2.4rem, 9vw, 4rem);
+        filter: drop-shadow(0 0 12px rgb(102 228 237 / 80%));
+        transform: translateX(-50%);
+        animation: player-float 1.8s ease-in-out infinite alternate;
+      }
+      .scene-portal {
+        position: absolute;
+        right: 12%;
+        bottom: 16%;
+        width: clamp(44px, 11vw, 72px);
+        aspect-ratio: 0.72;
+        border: 3px solid var(--cyan);
+        border-radius: 50% 50% 22% 22%;
+        box-shadow: 0 0 16px var(--cyan), inset 0 0 18px rgb(102 228 237 / 65%);
+        opacity: 0;
+        transform: rotateY(-22deg) translateZ(16px);
+      }
+      .scene-takeover .scene-orb { animation: orb-takeover 1.6s ease-in-out infinite alternate; }
+      .scene-takeover .scene-player { opacity: 0.28; transform: translateX(-50%) translateY(28px); }
+      .scene-gateway .scene-orb { top: 8%; left: 80%; width: clamp(50px, 11vw, 76px); opacity: 0.72; }
+      .scene-gateway .scene-player { left: 43%; }
+      .scene-gateway .scene-portal { opacity: 1; animation: portal-glow 1.1s ease-in-out infinite alternate; }
+      .cinematic-caption { min-height: 34px; margin: 15px 0 11px; color: #f0efff; font-size: clamp(1rem, 4vw, 1.3rem); font-weight: 750; }
+      .cinematic-progress { display: flex; justify-content: center; gap: 7px; margin: 0 0 16px; }
+      .cinematic-progress span { width: 7px; height: 7px; border-radius: 9px; background: #4a4b70; transition: width 180ms ease, background 180ms ease; }
+      .cinematic-progress span.active { width: 24px; background: var(--cyan); }
+      .cinematic-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; }
+      @keyframes star-drift { to { background-position: 55px 55px, 107px 118px; } }
+      @keyframes grid-rise { to { transform: rotateX(63deg) translateY(-18px); opacity: 0.65; } }
+      @keyframes orb-pulse { to { box-shadow: 0 0 38px #ff76da, 0 0 90px rgb(229 66 206 / 65%); } }
+      @keyframes orb-takeover { to { box-shadow: 0 0 60px #ff476e, 0 0 130px rgb(229 66 80 / 75%); } }
+      @keyframes player-float { to { translate: 0 -7px; } }
+      @keyframes portal-glow { to { box-shadow: 0 0 32px var(--cyan), inset 0 0 25px var(--cyan); } }
+
+      @media (max-width: 500px) {
+        body { padding: 18px 10px 30px; }
+        .world { padding: 5px; gap: 3px; transform: perspective(700px) rotateX(12deg) rotateY(-3deg); }
+        .world-layout { grid-template-columns: minmax(0, 1fr); }
+        .first-person-view { height: clamp(230px, 63vw, 310px); }
+        .world { width: min(100%, 300px); }
+        .map-card { margin: 0 auto; width: min(100%, 330px); }
+        .world-tile { border-radius: 5px; }
+        .panel { border-radius: 17px; }
+        .choices { gap: 7px; }
+        .choice { padding: 8px 7px; font-size: 0.88rem; }
+        .hint-toolbar { align-items: flex-start; }
+        .hint-button { padding: 6px 8px; font-size: 0.78rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <p class="eyebrow">10 Δοκιμασίες</p>
+        <h1>Nexus: Απόδραση</h1>
+        <p class="subtitle">Λύσε τις δοκιμασίες. Απόδρασε από το AI.</p>
+      </header>
+
+      <section class="panel" aria-label="Παιχνίδι απόδρασης">
+        <div class="topbar">
+          <span class="pill" id="stage-pill">🧩 Δοκιμασία <strong>0 / 10</strong></span>
+          <span class="pill timer" id="timer-pill">⏱ <strong id="timer">45</strong> δευτ.</span>
+          <span class="pill" id="score-pill">⚡ Βαθμοί <strong id="score">0</strong></span>
+          <span class="pill" id="hints-pill">💡 Βοήθειες <strong id="hints-left">3</strong></span>
+          <button class="pill audio-toggle" id="audio-toggle" type="button" aria-label="Εναλλαγή ήχου" aria-pressed="false">🔇 Ήχος</button>
+        </div>
+        <div class="progress-track" role="progressbar" aria-label="Πρόοδος δοκιμασιών" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+          <div class="progress-fill" id="progress"></div>
+        </div>
+
+        <section id="hub">
+          <div class="world-layout">
+            <div class="first-person-view" id="first-person-view" aria-hidden="true">
+              <canvas id="first-person-canvas"></canvas>
+              <span class="fps-label" id="fps-label">NEXUS · ΠΥΛΗ 1</span>
+            </div>
+            <aside class="map-card">
+              <p class="map-title">Χάρτης</p>
+              <div class="world" id="world" role="group" aria-label="Χάρτης ψηφιακού σύμπαντος">
+                <div class="player-token" id="player-token" aria-hidden="true">
+                  <span class="avatar">
+                    <span class="avatar-head"></span>
+                    <span class="avatar-body"></span>
+                    <span class="avatar-arm left"></span>
+                    <span class="avatar-arm right"></span>
+                    <span class="avatar-leg left"></span>
+                    <span class="avatar-leg right"></span>
+                  </span>
+                </div>
+              </div>
+            </aside>
+          </div>
+          <p class="world-caption" id="world-caption" aria-live="polite">Βρες την ενεργή πύλη.</p>
+          <div class="dpad" aria-label="Χειρισμός κίνησης">
+            <button class="up" type="button" data-move="up" aria-label="Κίνηση προς τα πάνω">▲</button>
+            <button class="left" type="button" data-move="left" aria-label="Κίνηση προς τα αριστερά">◀</button>
+            <button class="down" type="button" data-move="down" aria-label="Κίνηση προς τα κάτω">▼</button>
+            <button class="right" type="button" data-move="right" aria-label="Κίνηση προς τα δεξιά">▶</button>
+          </div>
+          <div class="legend">
+            <span>🧑 Εσύ</span><span>🌀 Επόμενη</span><span>✓ Ολοκληρώθηκε</span><span>🔒 Κλειδωμένη</span>
+          </div>
+        </section>
+
+        <section id="challenge" hidden>
+          <div class="challenge-head">
+            <p class="challenge-type" id="challenge-type"></p>
+            <h2 id="challenge-title"></h2>
+          </div>
+          <p class="challenge-prompt" id="challenge-prompt"></p>
+          <div class="hint-toolbar">
+            <p class="hint-message" id="hint-message" aria-live="polite"></p>
+            <button class="control hint-button" id="hint-button" type="button">💡 Βοήθεια <strong id="hint-count">3</strong></button>
+          </div>
+          <div class="challenge-content" id="challenge-content"></div>
+          <p class="feedback" id="feedback" aria-live="polite"></p>
+        </section>
+
+        <section class="leaderboard" aria-labelledby="leaderboard-title">
+          <h2 id="leaderboard-title">🏆 Ρεκόρ</h2>
+          <ol id="leaderboard"></ol>
+        </section>
+      </section>
+
+      <p class="world-caption">Κίνηση: βελάκια / WASD ή πάτησε ένα διπλανό κελί.</p>
+    </main>
+
+    <div class="overlay" id="intro-overlay">
+      <section class="cinematic-card" role="dialog" aria-modal="true" aria-labelledby="intro-title" aria-describedby="cinematic-caption">
+        <p class="modal-kicker">NEXUS · ΕΙΣΑΓΩΓΗ</p>
+        <h2 id="intro-title" hidden>Η απόδραση αρχίζει</h2>
+        <div class="cinematic-scene scene-awake" id="cinematic-scene" aria-hidden="true">
+          <div class="scene-stars"></div>
+          <div class="scene-grid"></div>
+          <div class="scene-orb">◉</div>
+          <div class="scene-player">🧑‍🚀</div>
+          <div class="scene-portal"></div>
+        </div>
+        <p class="cinematic-caption" id="cinematic-caption" aria-live="polite"></p>
+        <div class="cinematic-progress" id="cinematic-progress" aria-hidden="true"></div>
+        <div class="cinematic-controls">
+          <button class="control" id="skip-cinematic" type="button">Παράλειψη εισαγωγής</button>
+          <button class="control" id="cinematic-audio-toggle" type="button" aria-pressed="false">🔊 Ενεργοποίηση ήχου</button>
+          <button class="control primary" id="start-button" type="button" hidden>Ξεκίνα την απόδραση</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="overlay" id="result-overlay" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="result-copy">
+        <p class="modal-kicker" id="result-kicker">NEXUS</p>
+        <h2 id="result-title"></h2>
+        <p class="modal-copy" id="result-copy"></p>
+        <div id="record-form" hidden>
+          <label for="player-name">Όνομα για τον πίνακα ρεκόρ</label><br />
+          <input class="name-input" id="player-name" maxlength="16" autocomplete="nickname" value="Παίκτης" />
+        </div>
+        <div class="modal-actions"><button class="control primary" id="result-button" type="button"></button></div>
+      </section>
+    </div>
+
+    <script>
+      const worldElement = document.querySelector("#world");
+      const playerToken = document.querySelector("#player-token");
+      const firstPersonView = document.querySelector("#first-person-view");
+      const firstPersonCanvas = document.querySelector("#first-person-canvas");
+      const firstPersonContext = firstPersonCanvas.getContext("2d");
+      const fpsLabel = document.querySelector("#fps-label");
+      const audioToggleButton = document.querySelector("#audio-toggle");
+      const cinematicAudioToggleButton = document.querySelector("#cinematic-audio-toggle");
+      const hubElement = document.querySelector("#hub");
+      const challengeElement = document.querySelector("#challenge");
+      const worldCaption = document.querySelector("#world-caption");
+      const stagePill = document.querySelector("#stage-pill");
+      const timerPill = document.querySelector("#timer-pill");
+      const timerElement = document.querySelector("#timer");
+      const scoreElement = document.querySelector("#score");
+      const hintsLeftElement = document.querySelector("#hints-left");
+      const hintButton = document.querySelector("#hint-button");
+      const hintCountElement = document.querySelector("#hint-count");
+      const hintMessage = document.querySelector("#hint-message");
+      const progressFill = document.querySelector("#progress");
+      const progressTrack = document.querySelector(".progress-track");
+      const challengeType = document.querySelector("#challenge-type");
+      const challengeTitle = document.querySelector("#challenge-title");
+      const challengePrompt = document.querySelector("#challenge-prompt");
+      const challengeContent = document.querySelector("#challenge-content");
+      const feedbackElement = document.querySelector("#feedback");
+      const introOverlay = document.querySelector("#intro-overlay");
+      const cinematicScene = document.querySelector("#cinematic-scene");
+      const cinematicCaption = document.querySelector("#cinematic-caption");
+      const cinematicProgress = document.querySelector("#cinematic-progress");
+      const skipCinematicButton = document.querySelector("#skip-cinematic");
+      const startButton = document.querySelector("#start-button");
+      const resultOverlay = document.querySelector("#result-overlay");
+      const resultKicker = document.querySelector("#result-kicker");
+      const resultTitle = document.querySelector("#result-title");
+      const resultCopy = document.querySelector("#result-copy");
+      const resultButton = document.querySelector("#result-button");
+      const recordForm = document.querySelector("#record-form");
+      const playerNameInput = document.querySelector("#player-name");
+      const leaderboardElement = document.querySelector("#leaderboard");
+      const totalStages = 10;
+      const challengeSeconds = 45;
+      const worldWidth = 9;
+      const worldHeight = 7;
+      const startPosition = { x: 4, y: 3 };
+      const portalPositions = [
+        { x: 1, y: 1 }, { x: 4, y: 1 }, { x: 7, y: 1 },
+        { x: 1, y: 3 }, { x: 7, y: 3 },
+        { x: 1, y: 5 }, { x: 4, y: 5 }, { x: 7, y: 5 },
+        { x: 3, y: 6 }, { x: 5, y: 6 },
+      ];
+      const symbols = ["◆", "●", "▲", "■"];
+      const storageKey = "nexus-escape-leaderboard";
+      let storageAvailable = true;
+      let audioContext = null;
+      let masterGain = null;
+      let masterCompressor = null;
+      let ambienceGain = null;
+      let audioEnabled = false;
+      let audioPreferenceSet = false;
+      let ambientTimerId = null;
+      let audioSuspendTimerId = null;
+      let ambientNoteIndex = 0;
+      let lastCinematicSoundIndex = -1;
+      let currentStage = 0;
+      let checkpointStage = 0;
+      let player = { ...startPosition };
+      let score = 0;
+      let mistakes = 0;
+      let hintsRemaining = 3;
+      let secondsLeft = challengeSeconds;
+      let cinematicTimerId = null;
+      let cinematicIndex = 0;
+      let timerId = null;
+      let challenge = null;
+      let challengeLocked = true;
+      let gameFinished = false;
+      let acceptingMemory = false;
+      let memoryPosition = 0;
+      let bossPhase = "";
+      let totalSeconds = 0;
+      const lastLogicPuzzleByStage = new Map();
+      const lastMemorySequenceByStage = new Map();
+      const lastCodeByStage = new Map();
+
+      const logicPuzzles = {
+        1: [
+          { id: "add-two", prompt: "Ποιος αριθμός συνεχίζει τη σειρά; 2, 4, 6, 8, …", answer: "10", hint: "Η σειρά αυξάνεται κατά 2 κάθε φορά.", options: ["9", "10", "12", "14"] },
+          { id: "add-five", prompt: "Ποιος αριθμός λείπει; 5, 10, 15, 20, …", answer: "25", hint: "Πρόσθεσε 5 σε κάθε βήμα.", options: ["22", "24", "25", "30"] },
+          { id: "odd-steps", prompt: "Ποιος αριθμός συνεχίζει τη σειρά; 1, 3, 5, 7, …", answer: "9", hint: "Πρόσθεσε 2 σε κάθε αριθμό.", options: ["8", "9", "10", "11"] },
+          { id: "subtract-two", prompt: "Ποιος αριθμός λείπει; 10, 8, 6, 4, …", answer: "2", hint: "Η σειρά μειώνεται κατά 2.", options: ["0", "1", "2", "3"] },
+          { id: "three-steps", prompt: "Ποιος αριθμός συνεχίζει τη σειρά; 3, 6, 9, 12, …", answer: "15", hint: "Πρόσθεσε 3 κάθε φορά.", options: ["14", "15", "18", "21"] },
+          { id: "reverse-five", prompt: "Ποιος αριθμός λείπει; 20, 18, 16, 14, …", answer: "12", hint: "Η σειρά μειώνεται κατά 2.", options: ["10", "11", "12", "13"] },
+        ],
+        4: [
+          { id: "double", prompt: "Ποιος αριθμός λείπει; 3, 6, 12, 24, …", answer: "48", hint: "Κάθε αριθμός είναι διπλάσιος από τον προηγούμενο.", options: ["36", "42", "48", "52"] },
+          { id: "double-plus-one", prompt: "Ποιος αριθμός συνεχίζει τη σειρά; 2, 5, 11, 23, …", answer: "47", hint: "Πολλαπλασίασε επί 2 και πρόσθεσε 1.", options: ["45", "46", "47", "48"] },
+          { id: "squares", prompt: "Ποιος αριθμός συνεχίζει τη σειρά; 1, 4, 9, 16, …", answer: "25", hint: "Πρόκειται για τετράγωνα διαδοχικών φυσικών αριθμών.", options: ["20", "24", "25", "36"] },
+          { id: "growing-steps", prompt: "Ποιος αριθμός λείπει; 4, 7, 13, 22, …", answer: "34", hint: "Οι διαφορές αυξάνονται κατά 3: 3, 6, 9, …", options: ["31", "32", "34", "36"] },
+          { id: "triangular-steps", prompt: "Ποιος αριθμός συνεχίζει τη σειρά; 1, 2, 4, 7, 11, …", answer: "16", hint: "Πρόσθεσε 1, μετά 2, μετά 3, μετά 4…", options: ["14", "15", "16", "18"] },
+          { id: "divide-three", prompt: "Ποιος αριθμός λείπει; 81, 27, 9, 3, …", answer: "1", hint: "Διαίρεσε κάθε αριθμό με το 3.", options: ["0", "1", "2", "3"] },
+        ],
+        7: [
+          { id: "squares-hard", prompt: "Ποιος αριθμός συνεχίζει τη σειρά; 1, 4, 9, 16, …", answer: "25", hint: "Είναι τα τετράγωνα των 1, 2, 3, 4…", options: ["20", "24", "25", "36"] },
+          { id: "fibonacci", prompt: "Ποιος αριθμός λείπει; 2, 3, 5, 8, 13, …", answer: "21", hint: "Πρόσθεσε τους δύο προηγούμενους αριθμούς.", options: ["18", "20", "21", "23"] },
+          { id: "triangular", prompt: "Ποιος αριθμός συνεχίζει τη σειρά; 1, 3, 6, 10, …", answer: "15", hint: "Οι διαφορές είναι 2, 3, 4· η επόμενη είναι 5.", options: ["13", "14", "15", "16"] },
+          { id: "products", prompt: "Ποιος αριθμός λείπει; 2, 6, 12, 20, …", answer: "30", hint: "Οι αριθμοί είναι γινόμενα διαδοχικών αριθμών.", options: ["28", "30", "32", "36"] },
+          { id: "cubes", prompt: "Ποιος αριθμός συνεχίζει τη σειρά; 1, 8, 27, 64, …", answer: "125", hint: "Είναι οι κύβοι των 1, 2, 3, 4…", options: ["100", "120", "125", "128"] },
+          { id: "odd-growing", prompt: "Ποιος αριθμός λείπει; 3, 6, 11, 18, 27, …", answer: "38", hint: "Οι διαφορές είναι 3, 5, 7, 9· συνέχισε με 11.", options: ["36", "37", "38", "40"] },
+        ],
+      };
+      const cinematicScenes = [
+        { className: "scene-awake", caption: "Ξυπνάς. Το σύμπαν έχει αλλάξει." },
+        { className: "scene-takeover", caption: "Το AI κλειδώνει όλες τις εξόδους." },
+        { className: "scene-gateway", caption: "Δέκα πύλες. Μία απόδραση. Ξεκίνα." },
+      ];
+
+      function updateAudioControls() {
+        const supported = Boolean(window.AudioContext || window.webkitAudioContext);
+        audioToggleButton.disabled = !supported;
+        cinematicAudioToggleButton.disabled = !supported;
+        audioToggleButton.textContent = audioEnabled ? "🔊 Ήχος" : "🔇 Ήχος";
+        cinematicAudioToggleButton.textContent = audioEnabled ? "🔇 Σίγαση ήχου" : "🔊 Ενεργοποίηση ήχου";
+        audioToggleButton.setAttribute("aria-pressed", String(audioEnabled));
+        cinematicAudioToggleButton.setAttribute("aria-pressed", String(audioEnabled));
+      }
+
+      function initializeAudio() {
+        if (audioContext) return true;
+        const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextConstructor) return false;
+        try {
+          audioContext = new AudioContextConstructor();
+          masterGain = audioContext.createGain();
+          masterCompressor = audioContext.createDynamicsCompressor();
+          masterCompressor.threshold.value = -3;
+          masterCompressor.knee.value = 3;
+          masterCompressor.ratio.value = 10;
+          masterCompressor.attack.value = 0.003;
+          masterCompressor.release.value = 0.18;
+          masterGain.gain.value = 0;
+          masterGain.connect(masterCompressor);
+          masterCompressor.connect(audioContext.destination);
+          return true;
+        } catch (error) {
+          console.warn("Δεν ήταν δυνατή η ενεργοποίηση του ήχου.", error);
+          updateAudioControls();
+          return false;
+        }
+      }
+
+      function playTone(frequency, duration, volume, type = "sine", endFrequency = frequency, delay = 0) {
+        if (!audioEnabled || !audioContext || !masterGain) return;
+        const startTime = audioContext.currentTime + delay;
+        const oscillator = audioContext.createOscillator();
+        const envelope = audioContext.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, startTime);
+        if (endFrequency !== frequency) {
+          oscillator.frequency.exponentialRampToValueAtTime(endFrequency, startTime + duration);
+        }
+        envelope.gain.setValueAtTime(0.0001, startTime);
+        envelope.gain.exponentialRampToValueAtTime(Math.min(volume * 2.4, 0.65), startTime + 0.035);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+        oscillator.connect(envelope);
+        envelope.connect(masterGain);
+        oscillator.start(startTime);
+        oscillator.stop(startTime + duration + 0.05);
+      }
+
+      function startAmbientMusic() {
+        if (!ambienceGain) {
+          ambienceGain = audioContext.createGain();
+          ambienceGain.gain.value = 0.42;
+          ambienceGain.connect(masterGain);
+          [65.41, 98, 130.81].forEach((frequency, index) => {
+            const oscillator = audioContext.createOscillator();
+            const voice = audioContext.createGain();
+            oscillator.type = "sine";
+            oscillator.frequency.value = frequency;
+            voice.gain.value = [0.12, 0.08, 0.055][index];
+            oscillator.connect(voice);
+            voice.connect(ambienceGain);
+            oscillator.start();
+          });
+        }
+        if (ambientTimerId !== null) return;
+        const notes = [261.63, 311.13, 392, 311.13, 233.08, 261.63, 349.23, 311.13];
+        const playNextNote = () => {
+          playTone(notes[ambientNoteIndex], 1.25, 0.2, "sine");
+          ambientNoteIndex = (ambientNoteIndex + 1) % notes.length;
+        };
+        playNextNote();
+        ambientTimerId = setInterval(playNextNote, 1750);
+      }
+
+      function enableAudio(withConfirmation = false) {
+        if (!initializeAudio()) return false;
+        clearTimeout(audioSuspendTimerId);
+        audioSuspendTimerId = null;
+        audioEnabled = true;
+        const resumeResult = audioContext.resume();
+        if (resumeResult && typeof resumeResult.catch === "function") {
+          resumeResult.catch((error) => {
+            audioEnabled = false;
+            clearInterval(ambientTimerId);
+            ambientTimerId = null;
+            console.warn("Ο browser δεν επέτρεψε την αναπαραγωγή ήχου.", error);
+            updateAudioControls();
+          });
+        }
+        masterGain.gain.setTargetAtTime(1.6, audioContext.currentTime, 0.2);
+        startAmbientMusic();
+        updateAudioControls();
+        if (withConfirmation) {
+          playTone(659.25, 0.24, 0.22, "sine");
+          playTone(783.99, 0.3, 0.22, "sine", 783.99, 0.13);
+        }
+        if (!introOverlay.hidden) {
+          playIntroCue(cinematicIndex);
+          lastCinematicSoundIndex = cinematicIndex;
+        }
+        return true;
+      }
+
+      function disableAudio() {
+        audioEnabled = false;
+        clearInterval(ambientTimerId);
+        ambientTimerId = null;
+        if (audioContext && masterGain) {
+          masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.06);
+          clearTimeout(audioSuspendTimerId);
+          audioSuspendTimerId = setTimeout(() => {
+            if (audioEnabled || !audioContext) return;
+            const suspendResult = audioContext.suspend();
+            if (suspendResult && typeof suspendResult.catch === "function") {
+              suspendResult.catch((error) => console.warn("Ο ήχος δεν μπόρεσε να τεθεί σε παύση.", error));
+            }
+          }, 220);
+        }
+        updateAudioControls();
+      }
+
+      function toggleAudio() {
+        audioPreferenceSet = true;
+        if (audioEnabled) disableAudio();
+        else enableAudio(true);
+      }
+
+      function playIntroCue(sceneIndex) {
+        if (sceneIndex === 0) {
+          playTone(130.81, 1.6, 0.18, "sine", 65.41);
+          playTone(261.63, 0.8, 0.08, "sine", 261.63, 0.25);
+        } else if (sceneIndex === 1) {
+          playTone(196, 0.8, 0.16, "triangle", 110);
+          playTone(146.83, 0.9, 0.09, "sine", 98, 0.12);
+        } else {
+          [261.63, 392, 523.25].forEach((frequency, index) => {
+            playTone(frequency, 0.55, 0.13, "sine", frequency, index * 0.16);
+          });
+        }
+      }
+
+      function playSound(effect) {
+        if (effect === "move") {
+          playTone(430, 0.1, 0.12, "triangle", 300);
+        } else if (effect === "portal") {
+          playTone(330, 0.35, 0.18, "sine", 523.25);
+          playTone(523.25, 0.42, 0.16, "sine", 784, 0.09);
+        } else if (effect === "stage") {
+          [392, 493.88, 587.33].forEach((frequency, index) => {
+            playTone(frequency, 0.32, 0.15, "sine", frequency, index * 0.13);
+          });
+        } else if (effect === "loss") {
+          [261.63, 220, 164.81].forEach((frequency, index) => {
+            playTone(frequency, 0.4, 0.16, "triangle", frequency, index * 0.17);
+          });
+        } else if (effect === "victory") {
+          [392, 493.88, 587.33, 783.99].forEach((frequency, index) => {
+            playTone(frequency, 0.46, 0.17, "sine", frequency, index * 0.14);
+          });
+        }
+      }
+
+      function renderCinematic() {
+        const scene = cinematicScenes[cinematicIndex];
+        cinematicScene.className = `cinematic-scene ${scene.className}`;
+        cinematicCaption.textContent = scene.caption;
+        cinematicProgress.replaceChildren(...cinematicScenes.map((_, index) => {
+          const dot = document.createElement("span");
+          if (index === cinematicIndex) dot.classList.add("active");
+          return dot;
+        }));
+        if (audioEnabled && lastCinematicSoundIndex !== cinematicIndex) {
+          playIntroCue(cinematicIndex);
+          lastCinematicSoundIndex = cinematicIndex;
+        }
+      }
+
+      function finishCinematic() {
+        clearInterval(cinematicTimerId);
+        cinematicTimerId = null;
+        cinematicIndex = cinematicScenes.length - 1;
+        renderCinematic();
+        skipCinematicButton.hidden = true;
+        startButton.hidden = false;
+        startButton.focus();
+      }
+
+      function skipCinematic() {
+        finishCinematic();
+        startGame();
+      }
+
+      function playCinematic() {
+        cinematicIndex = 0;
+        startButton.hidden = true;
+        skipCinematicButton.hidden = false;
+        renderCinematic();
+        cinematicTimerId = setInterval(() => {
+          if (cinematicIndex >= cinematicScenes.length - 1) {
+            finishCinematic();
+            return;
+          }
+          cinematicIndex++;
+          renderCinematic();
+        }, 2100);
+      }
+
+      function safeStorageGet(key) {
+        if (!storageAvailable) return null;
+        try {
+          return window.localStorage.getItem(key);
+        } catch (error) {
+          storageAvailable = false;
+          console.warn("Δεν είναι διαθέσιμη η αποθήκευση στον browser.", error);
+          return null;
+        }
+      }
+
+      function safeStorageSet(key, value) {
+        if (!storageAvailable) return;
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (error) {
+          storageAvailable = false;
+          console.warn("Δεν ήταν δυνατή η αποθήκευση της βαθμολογίας.", error);
+        }
+      }
+
+      function readLeaderboard() {
+        const saved = safeStorageGet(storageKey);
+        if (!saved) return [];
+        try {
+          const records = JSON.parse(saved);
+          if (!Array.isArray(records)) throw new TypeError("Ο πίνακας ρεκόρ δεν είναι λίστα.");
+          return records.filter((record) =>
+            record
+            && typeof record.name === "string"
+            && Number.isFinite(record.score)
+            && Number.isFinite(record.seconds),
+          ).sort((a, b) => b.score - a.score || a.seconds - b.seconds).slice(0, 10);
+        } catch (error) {
+          console.warn("Ο πίνακας ρεκόρ δεν μπόρεσε να διαβαστεί.", error);
+          return [];
+        }
+      }
+
+      function renderLeaderboard() {
+        const records = readLeaderboard();
+        if (records.length === 0) {
+          const empty = document.createElement("li");
+          empty.className = "empty";
+          empty.textContent = "Δεν υπάρχουν ρεκόρ ακόμη.";
+          leaderboardElement.replaceChildren(empty);
+          return;
+        }
+        const rows = records.map((record, index) => {
+          const row = document.createElement("li");
+          const name = document.createElement("span");
+          name.className = "record-name";
+          name.textContent = `${index + 1}. ${record.name}`;
+          const result = document.createElement("span");
+          result.className = "record-score";
+          result.textContent = `${record.score} βαθμοί · ${formatTime(record.seconds)}`;
+          row.append(name, result);
+          return row;
+        });
+        leaderboardElement.replaceChildren(...rows);
+      }
+
+      function formatTime(seconds) {
+        const minutes = Math.floor(seconds / 60);
+        const remainder = seconds % 60;
+        return minutes ? `${minutes}λ ${remainder}δ` : `${remainder}δ`;
+      }
+
+      function updateHud() {
+        stagePill.innerHTML = `🧩 Δοκιμασία <strong>${currentStage} / ${totalStages}</strong>`;
+        scoreElement.textContent = String(score);
+        hintsLeftElement.textContent = String(hintsRemaining);
+        hintCountElement.textContent = String(hintsRemaining);
+        timerElement.textContent = String(secondsLeft);
+        timerPill.classList.toggle("urgent", secondsLeft <= 8);
+        progressFill.style.width = `${currentStage / totalStages * 100}%`;
+        progressTrack.setAttribute("aria-valuenow", String(currentStage));
+        updateHintControl();
+      }
+
+      function renderFirstPersonView(walking = false) {
+        const width = firstPersonView.clientWidth || 640;
+        const height = firstPersonView.clientHeight || 320;
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        firstPersonCanvas.width = Math.round(width * pixelRatio);
+        firstPersonCanvas.height = Math.round(height * pixelRatio);
+        firstPersonContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+        const context = firstPersonContext;
+        const center = width / 2;
+        const horizon = height * 0.4;
+        const focalLength = height * 0.72;
+        const groundY = (depth) => horizon + focalLength * 0.55 / depth;
+        const projectX = (lateral, depth) => center + focalLength * lateral / depth;
+
+        const sky = context.createLinearGradient(0, 0, 0, horizon);
+        sky.addColorStop(0, "#0b1025");
+        sky.addColorStop(1, "#35346f");
+        context.fillStyle = sky;
+        context.fillRect(0, 0, width, horizon);
+
+        for (let index = 0; index < 38; index++) {
+          const x = (index * 127 + 31) % width;
+          const y = (index * 53 + 17) % Math.max(1, horizon - 12);
+          context.fillStyle = index % 4 === 0 ? "#83eaff" : "#dce6ff";
+          context.globalAlpha = 0.45 + (index % 5) * 0.1;
+          context.fillRect(x, y, index % 7 === 0 ? 2 : 1, index % 7 === 0 ? 2 : 1);
+        }
+        context.globalAlpha = 1;
+
+        const ground = context.createLinearGradient(0, horizon, 0, height);
+        ground.addColorStop(0, "#243860");
+        ground.addColorStop(1, "#10182d");
+        context.fillStyle = ground;
+        context.fillRect(0, horizon, width, height - horizon);
+
+        context.save();
+        context.beginPath();
+        context.rect(0, horizon, width, height - horizon);
+        context.clip();
+        context.strokeStyle = "rgb(100 222 232 / 25%)";
+        context.lineWidth = 1;
+        for (let depth = 1; depth <= 16; depth++) {
+          const y = groundY(depth);
+          context.beginPath();
+          context.moveTo(0, y);
+          context.lineTo(width, y);
+          context.stroke();
+        }
+        for (let lateral = -8; lateral <= 8; lateral++) {
+          context.beginPath();
+          for (let step = 0; step <= 36; step++) {
+            const depth = 0.75 + step * 0.5;
+            const x = projectX(lateral, depth);
+            const y = groundY(depth);
+            if (step === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          }
+          context.stroke();
+        }
+        context.restore();
+
+        const target = portalPositions[Math.min(currentStage, totalStages - 1)];
+        const dy = target.y - player.y;
+        const distance = Math.max(1, Math.min(9, Math.abs(dy)));
+        const portalBase = groundY(distance);
+        const portalWidth = Math.min(width * 0.58, Math.max(26, focalLength * 0.56 / distance));
+        const portalHeight = Math.min(height * 0.88, Math.max(42, focalLength * 1.12 / distance));
+        const portalTop = portalBase - portalHeight;
+
+        context.save();
+        context.shadowColor = "#6be9ff";
+        context.shadowBlur = Math.max(8, 28 / Math.sqrt(distance));
+        const portalFill = context.createLinearGradient(center, portalTop, center, portalBase);
+        portalFill.addColorStop(0, "rgb(102 228 237 / 12%)");
+        portalFill.addColorStop(1, "rgb(102 228 237 / 40%)");
+        context.fillStyle = portalFill;
+        context.strokeStyle = "#83f4ff";
+        context.lineWidth = Math.max(2, 6 / distance);
+        context.beginPath();
+        context.moveTo(center - portalWidth / 2, portalBase);
+        context.lineTo(center - portalWidth / 2, portalTop + portalWidth / 2);
+        context.quadraticCurveTo(center - portalWidth / 2, portalTop, center, portalTop);
+        context.quadraticCurveTo(center + portalWidth / 2, portalTop, center + portalWidth / 2, portalTop + portalWidth / 2);
+        context.lineTo(center + portalWidth / 2, portalBase);
+        context.closePath();
+        context.fill();
+        context.stroke();
+        context.restore();
+
+        const avatarX = Math.max(width * 0.1, Math.min(width * 0.9, center + (player.x - target.x) * width * 0.055));
+        const avatarY = Math.max(height * 0.6, Math.min(height * 0.91, height * 0.72 + (player.y - target.y) * height * 0.025));
+        const avatarScale = Math.max(0.65, Math.min(1.15, 0.82 + (player.y - target.y) * 0.045));
+        const step = walking ? (player.x + player.y) % 2 === 0 ? 1 : -1 : 0;
+
+        context.save();
+        context.lineCap = "round";
+        context.strokeStyle = "#79edff";
+        context.fillStyle = "#d9faff";
+        context.shadowColor = "#52dfff";
+        context.shadowBlur = 8;
+        context.beginPath();
+        context.ellipse(avatarX, avatarY + 1, 9 * avatarScale, 3 * avatarScale, 0, 0, Math.PI * 2);
+        context.fillStyle = "rgb(72 221 239 / 25%)";
+        context.fill();
+        context.beginPath();
+        context.arc(avatarX, avatarY - 24 * avatarScale, 5 * avatarScale, 0, Math.PI * 2);
+        context.fillStyle = "#d9faff";
+        context.fill();
+        context.lineWidth = 4 * avatarScale;
+        context.beginPath();
+        context.moveTo(avatarX, avatarY - 18 * avatarScale);
+        context.lineTo(avatarX, avatarY - 8 * avatarScale);
+        context.moveTo(avatarX, avatarY - 16 * avatarScale);
+        context.lineTo(avatarX - (8 + step * 2) * avatarScale, avatarY - 10 * avatarScale);
+        context.moveTo(avatarX, avatarY - 16 * avatarScale);
+        context.lineTo(avatarX + (8 - step * 2) * avatarScale, avatarY - 10 * avatarScale);
+        context.moveTo(avatarX, avatarY - 8 * avatarScale);
+        context.lineTo(avatarX - (5 - step * 3) * avatarScale, avatarY);
+        context.moveTo(avatarX, avatarY - 8 * avatarScale);
+        context.lineTo(avatarX + (5 + step * 3) * avatarScale, avatarY);
+        context.stroke();
+        context.restore();
+
+        fpsLabel.textContent = `NEXUS · ΠΥΛΗ ${currentStage + 1}`;
+        firstPersonView.classList.toggle("moving", walking);
+        if (walking) {
+          setTimeout(() => firstPersonView.classList.remove("moving"), 260);
+        }
+      }
+
+      function renderWorld(walking = false) {
+        const tiles = [];
+        for (let y = 0; y < worldHeight; y++) {
+          for (let x = 0; x < worldWidth; x++) {
+            const tile = document.createElement("button");
+            tile.type = "button";
+            tile.className = "world-tile";
+            tile.dataset.x = String(x);
+            tile.dataset.y = String(y);
+            tile.tabIndex = -1;
+            const stageIndex = portalPositions.findIndex((position) => position.x === x && position.y === y);
+            const pathTile = (x === startPosition.x || y === startPosition.y)
+              || (x === 4 && y >= 1 && y <= 5)
+              || (y === 3 && x >= 1 && x <= 7)
+              || (y === 5 && x >= 1 && x <= 7)
+              || (y === 1 && x >= 1 && x <= 7);
+            if (pathTile) tile.classList.add("path");
+
+            if (stageIndex !== -1) {
+              const stageNumber = stageIndex + 1;
+              tile.classList.add("portal");
+              if (stageNumber <= currentStage) {
+                tile.classList.add("complete");
+                tile.textContent = "✓";
+                tile.setAttribute("aria-label", `Πύλη ${stageNumber}, ολοκληρωμένη`);
+                tile.disabled = true;
+              } else if (stageNumber === currentStage + 1 && !gameFinished) {
+                tile.classList.add("current");
+                tile.textContent = stageNumber === 10 ? "👾" : "🌀";
+                tile.setAttribute("aria-label", `Ενεργή πύλη ${stageNumber}`);
+                tile.disabled = false;
+              } else {
+                tile.classList.add("locked");
+                tile.textContent = "🔒";
+                tile.setAttribute("aria-label", `Πύλη ${stageNumber}, κλειδωμένη`);
+                tile.disabled = true;
+              }
+            }
+
+            if (!tile.getAttribute("aria-label")) {
+              tile.setAttribute("aria-label", pathTile ? "Διάδρομος" : "Ψηφιακό πεδίο");
+            }
+            tile.addEventListener("click", () => {
+              if (!tile.disabled) moveTo(x, y);
+            });
+            tiles.push(tile);
+          }
+        }
+        worldElement.replaceChildren(...tiles, playerToken);
+        const playerTile = tiles[player.y * worldWidth + player.x];
+        playerToken.style.left = `${playerTile.offsetLeft}px`;
+        playerToken.style.top = `${playerTile.offsetTop}px`;
+        playerToken.style.width = `${playerTile.offsetWidth}px`;
+        playerToken.style.height = `${playerTile.offsetHeight}px`;
+        renderFirstPersonView(walking);
+        if (walking) {
+          playerToken.classList.remove("walking");
+          void playerToken.offsetWidth;
+          playerToken.classList.add("walking");
+        }
+      }
+
+      function startGame() {
+        if (!audioPreferenceSet && !audioEnabled) enableAudio();
+        clearInterval(cinematicTimerId);
+        cinematicTimerId = null;
+        introOverlay.hidden = true;
+        currentStage = 0;
+        checkpointStage = 0;
+        player = { ...startPosition };
+        score = 0;
+        mistakes = 0;
+        hintsRemaining = 3;
+        totalSeconds = 0;
+        challenge = null;
+        acceptingMemory = false;
+        hintMessage.textContent = "";
+        gameFinished = false;
+        challengeLocked = true;
+        clearInterval(timerId);
+        hubElement.hidden = false;
+        challengeElement.hidden = true;
+        worldCaption.textContent = "Βρες την ενεργή πύλη.";
+        updateHud();
+        renderWorld();
+      }
+
+      function respawnAtCheckpoint() {
+        stopTimer();
+        gameFinished = false;
+        challenge = null;
+        challengeLocked = true;
+        acceptingMemory = false;
+        currentStage = checkpointStage;
+        player = checkpointStage === 0
+          ? { ...startPosition }
+          : { ...portalPositions[checkpointStage - 1] };
+        secondsLeft = challengeSeconds;
+        hubElement.hidden = false;
+        challengeElement.hidden = true;
+        worldCaption.textContent = checkpointStage === 0
+          ? "Η πίστα άλλαξε. Δοκίμασε ξανά."
+          : `Επαναφορά στην πύλη ${checkpointStage}. Συνέχισε στην επόμενη.`;
+        updateHud();
+        renderWorld();
+      }
+
+      function moveTo(x, y) {
+        if (gameFinished || challenge || introOverlay.hidden === false) return;
+        const dx = x - player.x;
+        const dy = y - player.y;
+        if (Math.abs(dx) + Math.abs(dy) !== 1) return;
+        if (x < 0 || x >= worldWidth || y < 0 || y >= worldHeight) return;
+        const destinationPortal = portalPositions.findIndex((position) => position.x === x && position.y === y);
+        if (destinationPortal > currentStage) return;
+        playSound("move");
+        player = { x, y };
+        renderWorld(true);
+        const portalIndex = portalPositions.findIndex((position) => position.x === x && position.y === y);
+        if (portalIndex === currentStage && currentStage < totalStages) {
+          playSound("portal");
+          beginChallenge(currentStage + 1);
+        }
+      }
+
+      function moveDirection(direction) {
+        const offsets = {
+          up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
+        };
+        const [dx, dy] = offsets[direction];
+        moveTo(player.x + dx, player.y + dy);
+      }
+
+      function beginChallenge(stage) {
+        currentStage = stage;
+        challengeLocked = false;
+        acceptingMemory = false;
+        bossPhase = "";
+        hubElement.hidden = true;
+        challengeElement.hidden = false;
+        challengeContent.replaceChildren();
+        feedbackElement.textContent = "";
+        hintMessage.textContent = "";
+        secondsLeft = challengeSeconds;
+        updateHud();
+
+        if (stage === 10) {
+          beginBoss();
+        } else if ([1, 4, 7].includes(stage)) {
+          beginLogic(stage);
+        } else if ([2, 5, 8].includes(stage)) {
+          beginMemory(stage);
+        } else {
+          beginHacking(stage);
+        }
+        updateHintControl();
+        startTimer();
+      }
+
+      function beginLogic(stage) {
+        challenge = { type: "logic" };
+        const puzzle = chooseLogicPuzzle(stage);
+        challenge.hint = puzzle.hint;
+        challengeType.textContent = "Δοκιμασία λογικής";
+        challengeTitle.textContent = `Πύλη ${stage}: Ακολουθία`;
+        challengePrompt.textContent = puzzle.prompt;
+        const choices = document.createElement("div");
+        choices.className = "choices";
+        for (const option of puzzle.options) {
+          const button = document.createElement("button");
+          button.className = "choice";
+          button.type = "button";
+          button.textContent = option;
+          button.addEventListener("click", () => {
+            if (challengeLocked) return;
+            if (option === puzzle.answer) resolveCorrect();
+            else resolveWrong("Λάθος απάντηση. Το AI καταγράφει το σφάλμα σου.");
+          });
+          choices.append(button);
+        }
+        challengeContent.append(choices);
+      }
+
+      function chooseLogicPuzzle(stage) {
+        const previousId = lastLogicPuzzleByStage.get(stage);
+        const available = logicPuzzles[stage].filter((puzzle) => puzzle.id !== previousId);
+        const puzzle = available[Math.floor(Math.random() * available.length)];
+        lastLogicPuzzleByStage.set(stage, puzzle.id);
+        return puzzle;
+      }
+
+      function beginMemory(stage, boss = false) {
+        const length = boss ? 5 : 2 + [2, 5, 8].indexOf(stage);
+        const sequence = Array.from({ length }, () => symbols[Math.floor(Math.random() * symbols.length)]);
+        const previousSequence = lastMemorySequenceByStage.get(stage);
+        if (sequence.join("") === previousSequence) {
+          sequence[0] = symbols[(symbols.indexOf(sequence[0]) + 1) % symbols.length];
+        }
+        lastMemorySequenceByStage.set(stage, sequence.join(""));
+        challenge = { type: "memory", sequence, boss };
+        challengeType.textContent = boss ? "Τελική δοκιμασία · Μνήμη" : "Δοκιμασία μνήμης";
+        challengeTitle.textContent = boss ? "Το μοτίβο του AI" : `Πύλη ${stage}: Απομνημόνευση`;
+        challengePrompt.textContent = "Απομνημόνευσε το μοτίβο και επανάλαβέ το με τη σωστή σειρά.";
+        const display = document.createElement("div");
+        display.className = "sequence";
+        display.setAttribute("aria-label", "Μοτίβο προς απομνημόνευση");
+        sequence.forEach((symbol) => {
+          const item = document.createElement("span");
+          item.textContent = symbol;
+          display.append(item);
+        });
+        challengeContent.append(display);
+        const pad = document.createElement("div");
+        pad.className = "symbol-pad";
+        for (const symbol of symbols) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "symbol-button";
+          button.textContent = symbol;
+          button.setAttribute("aria-label", `Σύμβολο ${symbol}`);
+          button.disabled = true;
+          button.addEventListener("click", () => enterMemorySymbol(symbol, display));
+          pad.append(button);
+        }
+        challengeContent.append(pad);
+        challenge.display = display;
+        challenge.pad = pad;
+        feedbackElement.textContent = "Παρατήρησε προσεκτικά…";
+        setTimeout(() => {
+          if (challenge?.type !== "memory" || challenge.sequence !== sequence || challengeLocked) return;
+          display.replaceChildren();
+          sequence.forEach(() => {
+            const item = document.createElement("span");
+            item.className = "faded";
+            item.textContent = "·";
+            display.append(item);
+          });
+          pad.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+          acceptingMemory = true;
+          memoryPosition = 0;
+          feedbackElement.textContent = "Τώρα επανάλαβε το μοτίβο.";
+          updateHintControl();
+        }, boss ? 2200 : 1800);
+      }
+
+      function enterMemorySymbol(symbol, display) {
+        if (!acceptingMemory || challengeLocked || challenge?.type !== "memory") return;
+        if (symbol !== challenge.sequence[memoryPosition]) {
+          resolveWrong("Το μοτίβο ήταν διαφορετικό. Η πύλη έκλεισε.");
+          return;
+        }
+        const marker = display.children[memoryPosition];
+        marker.textContent = symbol;
+        marker.classList.remove("faded");
+        memoryPosition++;
+        if (memoryPosition === challenge.sequence.length) {
+          if (challenge.boss) {
+            beginBossHacking();
+          } else {
+            resolveCorrect();
+          }
+        }
+      }
+
+      function beginHacking(stage, boss = false) {
+        const length = boss ? 4 : stage === 9 ? 4 : 3;
+        const digits = shuffleDigits(length);
+        const previousCode = lastCodeByStage.get(stage);
+        if (digits.join("") === previousCode) {
+          [digits[0], digits[1]] = [digits[1], digits[0]];
+        }
+        lastCodeByStage.set(stage, digits.join(""));
+        challenge = { type: "hacking", digits, attempts: boss ? 5 : stage >= 6 ? 6 : 8, boss, fixedPositions: new Set() };
+        challengeType.textContent = boss ? "Τελική δοκιμασία · Hacking" : "Δοκιμασία hacking";
+        challengeTitle.textContent = boss ? "Σπάσε τον πυρήνα" : `Πύλη ${stage}: Κωδικός πρόσβασης`;
+        challengePrompt.textContent = `Ανακάλυψε τον κρυφό ${length === 4 ? "τετραψήφιο" : "τριψήφιο"} κωδικό. Τα ψηφία δεν επαναλαμβάνονται.`;
+        renderCodeEntry(length);
+        const hint = document.createElement("p");
+        hint.className = "feedback";
+        hint.textContent = `Προσπάθειες: ${challenge.attempts} · Η ένδειξη δείχνει σωστά ψηφία και θέσεις.`;
+        challengeContent.append(hint);
+      }
+
+      function shuffleDigits(length) {
+        const digits = shuffleArray(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+        return digits.slice(0, length);
+      }
+
+      function shuffleArray(items) {
+        const result = [...items];
+        for (let index = result.length - 1; index > 0; index--) {
+          const other = Math.floor(Math.random() * (index + 1));
+          [result[index], result[other]] = [result[other], result[index]];
+        }
+        return result;
+      }
+
+      function renderCodeEntry(length) {
+        challengeContent.replaceChildren();
+        const entry = document.createElement("div");
+        entry.className = "entry";
+        for (let index = 0; index < length; index++) {
+          const input = document.createElement("input");
+          input.type = "text";
+          input.inputMode = "numeric";
+          input.maxLength = 1;
+          input.pattern = "[0-9]";
+          input.autocomplete = "off";
+          input.setAttribute("aria-label", `Ψηφίο ${index + 1}`);
+          input.addEventListener("input", () => {
+            input.value = input.value.replace(/\D/g, "").slice(0, 1);
+            if (input.value && entry.children[index + 1]) entry.children[index + 1].focus();
+          });
+          input.addEventListener("keydown", (event) => {
+            if (event.key === "Backspace" && !input.value && entry.children[index - 1]) entry.children[index - 1].focus();
+            if (event.key === "Enter") submitGuess();
+          });
+          entry.append(input);
+        }
+        challengeContent.append(entry);
+        const submit = document.createElement("button");
+        submit.type = "button";
+        submit.className = "control primary";
+        submit.textContent = "Έλεγχος κωδικού";
+        submit.addEventListener("click", submitGuess);
+        const actions = document.createElement("div");
+        actions.className = "challenge-actions";
+        actions.append(submit);
+        challengeContent.append(actions);
+        const history = document.createElement("div");
+        history.id = "guess-history";
+        challengeContent.append(history);
+        entry.children[0].focus();
+      }
+
+      function submitGuess() {
+        if (challengeLocked || challenge?.type !== "hacking") return;
+        const entry = challengeContent.querySelector(".entry");
+        const guess = [...entry.querySelectorAll("input")].map((input) => input.value).join("");
+        if (guess.length !== challenge.digits.length) {
+          feedbackElement.textContent = "Συμπλήρωσε όλα τα ψηφία πριν από τον έλεγχο.";
+          return;
+        }
+        if (new Set(guess).size !== guess.length) {
+          feedbackElement.textContent = "Κάθε ψηφίο μπορεί να χρησιμοποιηθεί μόνο μία φορά.";
+          return;
+        }
+        const exact = [...guess].filter((digit, index) => digit === challenge.digits[index]).length;
+        const present = [...guess].filter((digit) => challenge.digits.includes(digit)).length;
+        const history = challengeContent.querySelector("#guess-history");
+        const row = document.createElement("p");
+        row.className = "feedback";
+        const presentText = present === 1 ? "1 σωστό ψηφίο" : `${present} σωστά ψηφία`;
+        const exactText = exact === 1 ? "1 στη σωστή θέση" : `${exact} στις σωστές θέσεις`;
+        row.textContent = `${guess} — ${presentText}, ${exactText}`;
+        history.prepend(row);
+        challenge.attempts--;
+        if (exact === challenge.digits.length) {
+          if (challenge.boss) resolveVictory();
+          else resolveCorrect();
+          return;
+        }
+        if (challenge.attempts === 0) {
+          resolveWrong(`Ο κωδικός ήταν ${challenge.digits.join("")}. Το AI κλείδωσε τη σύνδεση.`);
+          return;
+        }
+        mistakes++;
+        feedbackElement.textContent = challenge.attempts === 1
+          ? "Απομένει 1 προσπάθεια."
+          : `Απομένουν ${challenge.attempts} προσπάθειες.`;
+        entry.querySelectorAll("input").forEach((input) => {
+          if (!input.disabled) input.value = "";
+        });
+        entry.querySelectorAll("input").find((input) => !input.disabled)?.focus();
+      }
+
+      function updateHintControl() {
+        hintButton.disabled = !challenge
+          || challengeLocked
+          || hintsRemaining === 0
+          || (challenge.type === "memory" && !acceptingMemory)
+          || (challenge.type === "hacking" && challenge.fixedPositions.size === challenge.digits.length);
+      }
+
+      function useHint() {
+        if (hintButton.disabled || !challenge) return;
+        hintsRemaining--;
+        updateHud();
+        if (challenge.type === "logic") {
+          hintMessage.textContent = challenge.hint;
+          return;
+        }
+        if (challenge.type === "memory") {
+          const currentChallenge = challenge;
+          acceptingMemory = false;
+          memoryPosition = 0;
+          currentChallenge.pad.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+          currentChallenge.display.replaceChildren(...currentChallenge.sequence.map((symbol) => {
+            const item = document.createElement("span");
+            item.textContent = symbol;
+            return item;
+          }));
+          hintMessage.textContent = "Κοίτα ξανά το μοτίβο — η σειρά μηδενίστηκε.";
+          updateHintControl();
+          setTimeout(() => {
+            if (challenge !== currentChallenge || challengeLocked) return;
+            currentChallenge.display.replaceChildren(...currentChallenge.sequence.map(() => {
+              const item = document.createElement("span");
+              item.className = "faded";
+              item.textContent = "·";
+              return item;
+            }));
+            currentChallenge.pad.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+            acceptingMemory = true;
+            updateHintControl();
+          }, 1600);
+          return;
+        }
+
+        const position = challenge.digits.findIndex((_, index) => !challenge.fixedPositions.has(index));
+        if (position === -1) return;
+        challenge.fixedPositions.add(position);
+        const input = challengeContent.querySelector(".entry").children[position];
+        input.value = challenge.digits[position];
+        input.disabled = true;
+        hintMessage.textContent = `Το ψηφίο στη θέση ${position + 1} είναι ${challenge.digits[position]}.`;
+        updateHintControl();
+      }
+
+      function beginBoss() {
+        bossPhase = "memory";
+        beginMemory(10, true);
+      }
+
+      function beginBossHacking() {
+        bossPhase = "hacking";
+        hintMessage.textContent = "";
+        feedbackElement.textContent = "Μοτίβο αποδεκτό! Τώρα σπάσε τον τετραψήφιο κωδικό του πυρήνα.";
+        beginHacking(10, true);
+        updateHintControl();
+      }
+
+      function startTimer() {
+        clearInterval(timerId);
+        timerId = setInterval(() => {
+          if (challengeLocked) return;
+          secondsLeft--;
+          totalSeconds++;
+          updateHud();
+          if (secondsLeft <= 0) resolveWrong("Ο χρόνος τελείωσε. Το AI σε εντόπισε.");
+        }, 1000);
+      }
+
+      function stopTimer() {
+        clearInterval(timerId);
+        timerId = null;
+      }
+
+      function resolveCorrect() {
+        if (challengeLocked) return;
+        challengeLocked = true;
+        if (currentStage === 3 || currentStage === 6) checkpointStage = currentStage;
+        score += 100 + secondsLeft * 5 - mistakes * 10;
+        updateHud();
+        if (currentStage === 10) {
+          stopTimer();
+          resolveVictory();
+          return;
+        }
+        playSound("stage");
+        challenge = null;
+        feedbackElement.textContent = "Η πύλη ξεκλειδώθηκε!";
+        stopTimer();
+        setTimeout(() => {
+          challengeElement.hidden = true;
+          hubElement.hidden = false;
+          worldCaption.textContent = currentStage === 3 || currentStage === 6
+            ? `Σημείο επαναφοράς στην πύλη ${currentStage}. Συνέχισε στην επόμενη.`
+            : `Δοκιμασία ${currentStage} ολοκληρώθηκε. Βρες την επόμενη πύλη!`;
+          renderWorld();
+          updateHud();
+        }, 650);
+      }
+
+      function resolveWrong(message) {
+        if (challengeLocked) return;
+        challengeLocked = true;
+        playSound("loss");
+        mistakes++;
+        stopTimer();
+        challenge = null;
+        showResult(
+          "Η σύνδεση χάθηκε",
+          `${message} ${checkpointStage === 0
+            ? "Θα ξεκινήσεις ξανά από την αρχή."
+            : `Θα επιστρέψεις στο σημείο επαναφοράς της πύλης ${checkpointStage}.`} Οι γρίφοι, τα μοτίβα και οι κωδικοί θα αλλάξουν.`,
+          checkpointStage === 0 ? "Νέα προσπάθεια" : `Επιστροφή στην πύλη ${checkpointStage}`,
+          respawnAtCheckpoint,
+          "Το AI νίκησε αυτή τη φορά",
+          false,
+        );
+      }
+
+      function resolveVictory() {
+        challengeLocked = true;
+        playSound("victory");
+        gameFinished = true;
+        challenge = null;
+        score += 100 + secondsLeft * 5 - mistakes * 10;
+        stopTimer();
+        updateHud();
+        showResult(
+          "Ελευθερία!",
+          `Ξεπέρασες και τις 10 δοκιμασίες και νίκησες το AI με ${score} βαθμούς σε ${formatTime(totalSeconds)}. Κατέγραψε την επίδοσή σου στον πίνακα ρεκόρ.`,
+          "Καταχώριση ρεκόρ",
+          saveRecord,
+          "Πρωτόκολλο απόδρασης ολοκληρώθηκε",
+          true,
+        );
+      }
+
+      function saveRecord() {
+        const name = playerNameInput.value.trim().slice(0, 16) || "Παίκτης";
+        const records = readLeaderboard();
+        records.push({ name, score, seconds: totalSeconds, date: Date.now() });
+        records.sort((a, b) => b.score - a.score || a.seconds - b.seconds);
+        safeStorageSet(storageKey, JSON.stringify(records.slice(0, 10)));
+        renderLeaderboard();
+        resultOverlay.hidden = true;
+        startGame();
+        introOverlay.hidden = false;
+        document.querySelector("#start-button").textContent = "Νέα απόδραση";
+      }
+
+      function showResult(title, copy, buttonText, action, kicker, showName) {
+        resultKicker.textContent = kicker;
+        resultTitle.textContent = title;
+        resultCopy.textContent = copy;
+        resultButton.textContent = buttonText;
+        recordForm.hidden = !showName;
+        resultButton.onclick = () => {
+          resultOverlay.hidden = true;
+          action();
+        };
+        resultOverlay.hidden = false;
+        resultButton.focus();
+      }
+
+      audioToggleButton.addEventListener("click", toggleAudio);
+      cinematicAudioToggleButton.addEventListener("click", toggleAudio);
+      startButton.addEventListener("click", startGame);
+      skipCinematicButton.addEventListener("click", skipCinematic);
+      hintButton.addEventListener("click", useHint);
+      document.querySelectorAll(".dpad button").forEach((button) => {
+        button.addEventListener("click", () => moveDirection(button.dataset.move));
+      });
+      document.addEventListener("keydown", (event) => {
+        if (!introOverlay.hidden || !resultOverlay.hidden || !challengeElement.hidden) return;
+        const key = event.key.toLowerCase();
+        const movement = {
+          arrowup: "up", w: "up",
+          arrowdown: "down", s: "down",
+          arrowleft: "left", a: "left",
+          arrowright: "right", d: "right",
+        }[key];
+        if (movement) {
+          event.preventDefault();
+          moveDirection(movement);
+        }
+      });
+
+      window.addEventListener("resize", () => renderFirstPersonView());
+      updateAudioControls();
+      renderLeaderboard();
+      updateHud();
+      playCinematic();
+    </script>
+  </body>
+</html>
